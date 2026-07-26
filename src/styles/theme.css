@@ -1,0 +1,219 @@
+/*
+ * The Neovara System — design tokens.
+ *
+ * The palette encodes depth as temperature, which is the one idea holding the
+ * whole visual system together: the core is hot because that is where the
+ * physical matter is, and the edge is cold because it is furthest from it. A
+ * body's colour therefore tells you which shell it belongs to before you read a
+ * single label.
+ *
+ *   core → warm → solar → cool → ice        metal ......... edge
+ *
+ * Two colours are rationed and must never be used decoratively:
+ *   --comet   only ever a live request in flight
+ *   --forbid  only ever the off-limits internal NVMe (ADR-0022)
+ * If everything glows, nothing reads as alive.
+ */
+
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/instrument-sans/index.css';
+@import '@fontsource-variable/martian-mono/index.css';
+
+:root {
+  /* --- the void --- */
+  --void: #04070f;
+  --deep: #080e20;
+  --deeper: #0b1330;
+  --nebula: #1a1c4a;
+  --haze: #232a5c;
+
+  /* --- depth as temperature: innermost to outermost --- */
+  --core: #ffe2b0;
+  --warm: #f0a94a;
+  --solar: #d98a5c;
+  --temperate: #8fb6d8;
+  --cool: #62b8dd;
+  --ice: #a8dcf0;
+
+  /* --- starlight: all type --- */
+  --star: #eef2ff;
+  --star-2: #b4bedd;
+  --star-3: #7d88ad;
+  --star-4: #565f84;
+
+  /* --- rationed --- */
+  --comet: #ff4f9a;
+  --forbid: #ff5f43;
+
+  /* --- type --- */
+  --f-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --f-body: 'Instrument Sans Variable', system-ui, sans-serif;
+  --f-data: 'Martian Mono Variable', ui-monospace, monospace;
+  --narrow: 'wdth' 88;
+
+  --step--2: 0.6875rem;
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: 1.0625rem;
+  --step-2: clamp(1.35rem, 1.1rem + 1vw, 1.8rem);
+  --step-3: clamp(1.75rem, 1.3rem + 1.8vw, 2.6rem);
+  --step-4: clamp(2.4rem, 1.6rem + 3.4vw, 4.6rem);
+
+  /* --- structure: no boxes. Hairlines, glows, and soft edges only. --- */
+  --hair: 1px solid color-mix(in oklab, var(--temperate) 16%, transparent);
+  --hair-warm: 1px solid color-mix(in oklab, var(--warm) 26%, transparent);
+  --r-sm: 4px;
+  --r-md: 10px;
+  --r-lg: 18px;
+  --pad: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
+
+  --veil: color-mix(in oklab, var(--deep) 78%, transparent);
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden; /* the system owns the viewport; panels scroll internally */
+}
+
+body {
+  background: var(--void);
+  color: var(--star);
+  font-family: var(--f-body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  height: 100%;
+}
+
+/* --- typographic roles ------------------------------------------------- */
+
+/* Instrument Serif is high-contrast and set tight and large: the register of a
+   star atlas plate, not of a dashboard. */
+.display {
+  font-family: var(--f-display);
+  font-weight: 400;
+  line-height: 1.0;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+/* Catalogue legends: how an observatory labels a plate. */
+.legend {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-weight: 500;
+  font-size: var(--step--2);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--star-3);
+}
+
+/* Catalogue designations — the addresses in the system. */
+.desig {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-weight: 500;
+  font-size: var(--step--2);
+  letter-spacing: 0.08em;
+  color: var(--warm);
+}
+
+.prose {
+  max-width: 60ch;
+}
+
+.prose p {
+  margin: 0 0 0.8em;
+  color: var(--star-2);
+}
+
+.prose p:last-child {
+  margin-bottom: 0;
+}
+
+.prose strong {
+  color: var(--star);
+  font-weight: 600;
+}
+
+.prose code,
+.inline-code {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: 0.84em;
+  color: var(--ice);
+  background: color-mix(in oklab, var(--cool) 12%, transparent);
+  padding: 0.1em 0.35em;
+  border-radius: var(--r-sm);
+}
+
+a {
+  color: var(--star);
+  text-decoration-color: color-mix(in oklab, var(--warm) 55%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+/* --- the quality floor ------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--warm);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: fixed;
+  top: 0.5rem;
+  left: 50%;
+  translate: -50% -220%;
+  z-index: 900;
+  background: var(--deeper);
+  border: var(--hair-warm);
+  border-radius: var(--r-md);
+  padding: 0.5rem 0.9rem;
+  transition: translate 0.18s var(--ease);
+}
+
+.skip:focus-visible {
+  translate: -50% 0;
+}
+
+.noscript {
+  padding: 3rem;
+  max-width: 60ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

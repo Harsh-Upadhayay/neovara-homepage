@@ -1,0 +1,59 @@
+[
+  {
+    "namespace": "traefik",
+    "name": "traefik",
+    "type": "ClusterIP",
+    "ports": [
+      { "name": "web", "port": 80, "targetPort": 8000 },
+      { "name": "websecure", "port": 443, "targetPort": 8443 }
+    ],
+    "exposure": "in-cluster-only"
+  },
+  {
+    "namespace": "traefik",
+    "name": "traefik-dashboard",
+    "type": "ClusterIP",
+    "ports": [{ "name": "traefik", "port": 9000, "targetPort": 9000 }],
+    "host": "traefik.in.neovara.uk",
+    "exposure": "tailnet-only"
+  },
+  {
+    "namespace": "audiobookshelf",
+    "name": "audiobookshelf",
+    "type": "ClusterIP",
+    "ports": [{ "name": "http", "port": 80, "targetPort": "http" }],
+    "host": "audiobookshelf.neovara.uk",
+    "exposure": "public-tunnel"
+  },
+  {
+    "namespace": "nextcloud",
+    "name": "nextcloud",
+    "type": "ClusterIP",
+    "ports": [{ "name": "http", "port": 8080, "targetPort": 8080 }],
+    "host": "nextcloud.neovara.uk",
+    "exposure": "public-tunnel"
+  },
+  {
+    "namespace": "immich",
+    "name": "immich-server",
+    "type": "ClusterIP",
+    "ports": [{ "name": "http", "port": 2283, "targetPort": 2283 }],
+    "host": "immich.in.neovara.uk",
+    "exposure": "tailnet-only"
+  },
+  {
+    "namespace": "argocd",
+    "name": "argocd-server",
+    "type": "ClusterIP",
+    "ports": [{ "name": "http", "port": 80, "targetPort": 8080 }],
+    "host": "argocd.in.neovara.uk",
+    "exposure": "tailnet-only"
+  },
+  {
+    "namespace": "cloudflare",
+    "name": "cloudflared-metrics",
+    "type": "ClusterIP",
+    "ports": [{ "name": "metrics", "port": 2000, "targetPort": 2000 }],
+    "exposure": "in-cluster-only"
+  }
+]

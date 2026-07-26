@@ -1,0 +1,44 @@
+[
+  {
+    "name": "k3s-server-1",
+    "role": "control-plane",
+    "host": "pve-dell",
+    "address": "192.168.1.21",
+    "vcpu": 4,
+    "memoryMiB": 6144,
+    "osDiskGB": 60,
+    "osDatastore": "local-lvm",
+    "dataDiskGB": null,
+    "dataDatastore": null,
+    "taints": ["node-role.kubernetes.io/control-plane:NoSchedule"],
+    "notes": "Embedded etcd, hourly snapshots retained 24. HA needs three members, not two — so this stays single until a third server is deliberate."
+  },
+  {
+    "name": "k3s-worker-1",
+    "role": "worker",
+    "host": "pve-dell",
+    "address": "192.168.1.22",
+    "vcpu": 12,
+    "memoryMiB": 18432,
+    "osDiskGB": 60,
+    "osDatastore": "local-lvm",
+    "dataDiskGB": 650,
+    "dataDatastore": "local-lvm",
+    "taints": [],
+    "notes": "Its Longhorn data disk is on the same external USB SSD as the server's OS disk. Two logical disks, one physical device."
+  },
+  {
+    "name": "k3s-worker-3",
+    "role": "worker",
+    "host": "pve-asrock",
+    "address": "192.168.1.24",
+    "vcpu": 6,
+    "memoryMiB": 12288,
+    "osDiskGB": 40,
+    "osDatastore": "local-lvm",
+    "dataDiskGB": 1300,
+    "dataDatastore": "longhorn-hdd",
+    "taints": [],
+    "notes": "Data disk comes from a separate physical-HDD datastore, never the motherboard SSD. Cache none, backup and replication off."
+  }
+]

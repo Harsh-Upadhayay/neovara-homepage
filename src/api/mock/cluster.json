@@ -1,0 +1,18 @@
+{
+  "name": "neovara",
+  "distribution": "k3s",
+  "datastore": "embedded etcd (cluster-init)",
+  "cni": "Flannel + kube-proxy, defaults",
+  "ingress": "Traefik, ClusterIP only",
+  "publicEntry": "Cloudflare Tunnel — zero inbound ports",
+  "privateEntry": "Tailscale — host daemon + in-cluster Operator",
+  "secretsEncryption": true,
+  "hypervisor": {
+    "cluster": "neovara",
+    "members": 2,
+    "plannedMembers": 3,
+    "quorumNote": "Losing either member makes pmxcfs read-only and delays cold-start onboot guests until quorum returns. Running guests continue."
+  },
+  "lastVerified": "2026-07-26",
+  "source": "repository-snapshot"
+}

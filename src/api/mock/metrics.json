@@ -1,0 +1,70 @@
+[
+  {
+    "id": "ram-dell",
+    "label": "RAM committed",
+    "value": 24576,
+    "max": 30720,
+    "unit": "MiB",
+    "of": "pve-dell",
+    "note": "Never overcommitted. A host OOM kill against the server VM takes etcd, and etcd takes the cluster."
+  },
+  {
+    "id": "vcpu-dell",
+    "label": "vCPU allocated",
+    "value": 16,
+    "max": 14,
+    "unit": "threads",
+    "of": "pve-dell",
+    "note": "Deliberately over 100%. vCPUs are schedulable threads, so mild CPU overcommit is safe in a way RAM overcommit is not."
+  },
+  {
+    "id": "pool-dell",
+    "label": "Storage pool",
+    "value": 770,
+    "max": 816,
+    "unit": "GiB",
+    "of": "pve-dell",
+    "note": "Server 60 + worker-1 OS 60 + worker-1 data 650. All of it on one external USB SSD."
+  },
+  {
+    "id": "asrock-data",
+    "label": "HDD datastore assigned",
+    "value": 1300,
+    "unit": "GB",
+    "of": "pve-asrock",
+    "note": "From longhorn-hdd, a separate physical disk — never the motherboard SSD holding Proxmox."
+  },
+  {
+    "id": "etcd-snapshots",
+    "label": "etcd snapshots retained",
+    "value": 24,
+    "unit": "hourly",
+    "of": "cluster",
+    "note": "Local only. Off-box shipping is deferred, but taking them from day one means restores are testable now."
+  },
+  {
+    "id": "argo-apps",
+    "label": "Declared apps",
+    "value": 17,
+    "unit": "objects",
+    "of": "cluster",
+    "note": "One root plus sixteen children. This is what the repository declares — for live sync health, ask the cluster."
+  },
+  {
+    "id": "hypervisor-members",
+    "label": "Proxmox members",
+    "value": 2,
+    "max": 3,
+    "unit": "nodes",
+    "of": "cluster",
+    "note": "Two of a planned three. Quorum needs both until the third lands."
+  },
+  {
+    "id": "volume-copies",
+    "label": "Data copies per volume",
+    "value": 1,
+    "unit": "replica",
+    "of": "cluster",
+    "note": "One by default. Redundancy is an explicit per-volume promotion, not an inherited policy."
+  }
+]

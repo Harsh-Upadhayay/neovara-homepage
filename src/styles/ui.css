@@ -1,0 +1,977 @@
+/*
+ * Overlay surfaces.
+ *
+ * The scene is the subject; everything here is ink on glass in front of it. So:
+ * no framed cards, no filled panels competing with the void, no border-heavy
+ * boxes. Depth comes from blur and a single hairline where a surface meets the
+ * sky, and emphasis comes from type weight and one warm accent.
+ */
+
+.shell {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  pointer-events: none;
+  /* Explicit stacking, because a z-index:1 scrim would otherwise paint over the
+     document text no matter what the DOM order says.
+       canvas 0  <  scrim 1  <  shell 2  <  projected labels 5 */
+  z-index: 2;
+}
+
+.shell > * {
+  pointer-events: auto;
+}
+
+/* --- top bar ------------------------------------------------------------ */
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem 1.5rem;
+  flex-wrap: wrap;
+  padding: 0.9rem var(--pad);
+}
+
+.topbar .mark {
+  font-family: var(--f-display);
+  font-size: var(--step-1);
+  letter-spacing: 0.01em;
+  margin: 0;
+}
+
+.topbar .mark span {
+  color: var(--warm);
+  font-style: italic;
+}
+
+.topbar .spacer {
+  flex: 1;
+}
+
+.topbar .repo {
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--warm) 45%, transparent);
+  padding-bottom: 1px;
+  transition: color 0.15s var(--ease);
+}
+
+.topbar .repo:hover {
+  color: var(--star);
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.stamp b {
+  color: var(--star-2);
+  font-weight: 500;
+}
+
+/* The provenance badge is not decoration. A page describing live infrastructure
+   has to say out loud when it is reading a snapshot. */
+.badge {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: var(--step--2);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: var(--hair-warm);
+  color: var(--warm);
+}
+
+/* --- middle band -------------------------------------------------------- */
+
+.band {
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content 1fr min(29rem, 33vw);
+  min-height: 0;
+  /* Every child owns its own scrolling; nothing escapes this row. */
+  overflow: hidden;
+}
+
+.band.no-inspector {
+  grid-template-columns: max-content 1fr 0;
+}
+
+/* --- the shell ladder --------------------------------------------------- */
+
+.ladder {
+  padding: var(--pad);
+  display: flex;
+  flex-direction: column;
+  /* Anchored to the top, not centred: a centred flex column that overflows gets
+     clipped at BOTH ends, and the outermost shell was scrolling out of reach. */
+  justify-content: flex-start;
+  gap: 0.15rem;
+  align-self: stretch;
+  min-width: 0;
+  padding-block: clamp(1rem, 4vh, 3rem);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.ladder-head {
+  margin-bottom: 0.6rem;
+  max-width: 14ch;
+  line-height: 1.4;
+}
+
+.rung {
+  display: grid;
+  grid-template-columns: 1.5rem 2.6rem 1fr;
+  align-items: center;
+  gap: 0.55rem;
+  background: none;
+  border: 0;
+  padding: 0.42rem 0.5rem;
+  border-radius: 999px;
+  text-align: left;
+  color: var(--star-3);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    color 0.18s var(--ease),
+    background 0.18s var(--ease);
+}
+
+.rung:hover {
+  color: var(--star-2);
+  background: color-mix(in oklab, var(--haze) 34%, transparent);
+}
+
+/* A dot sized by the shell's real orbital radius: the ladder is a scale, not a
+   menu, so the outermost shell should look outermost. */
+.rung .orb {
+  justify-self: center;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 10px -1px currentColor;
+}
+
+.rung .code {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: var(--step--2);
+  letter-spacing: 0.08em;
+  color: var(--star-4);
+}
+
+.rung .name {
+  font-family: var(--f-display);
+  font-size: var(--step-1);
+  line-height: 1.1;
+}
+
+.rung .gist {
+  grid-column: 3;
+  font-size: var(--step--2);
+  color: var(--star-4);
+  line-height: 1.4;
+  max-width: 21ch;
+  display: none;
+}
+
+.rung[aria-current='true'] {
+  color: var(--star);
+  background: color-mix(in oklab, var(--haze) 46%, transparent);
+}
+
+.rung[aria-current='true'] .code {
+  color: var(--warm);
+}
+
+.rung[aria-current='true'] .gist {
+  display: block;
+}
+
+/* Temperature swatches, so the ladder teaches the colour scale it uses. */
+.rung[data-temp='core'] .orb { color: var(--core); }
+.rung[data-temp='warm'] .orb { color: var(--warm); }
+.rung[data-temp='solar'] .orb { color: var(--solar); }
+.rung[data-temp='temperate'] .orb { color: var(--temperate); }
+.rung[data-temp='cool'] .orb { color: var(--cool); }
+.rung[data-temp='ice'] .orb { color: var(--ice); }
+
+/* --- key to the map ----------------------------------------------------- */
+
+.key {
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  border-top: var(--hair);
+  display: grid;
+  gap: 0.4rem;
+  max-width: 15rem;
+}
+
+.key summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.key summary::-webkit-details-marker {
+  display: none;
+}
+
+.key summary::after {
+  content: ' +';
+  color: var(--star-4);
+}
+
+.key[open] summary::after {
+  content: ' —';
+}
+
+.key dl {
+  margin: 0.5rem 0 0;
+  display: grid;
+  gap: 0.45rem;
+  font-size: var(--step--2);
+}
+
+.key dt {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--star-2);
+}
+
+.key dd {
+  margin: 0 0 0 1.35rem;
+  color: var(--star-4);
+  line-height: 1.4;
+}
+
+.key .swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+  border-radius: 999px;
+  position: relative;
+}
+
+.key .swatch.body {
+  background: var(--temperate);
+  box-shadow: 0 0 8px -1px var(--temperate);
+}
+
+.key .swatch.star {
+  background: var(--core);
+  box-shadow: 0 0 12px 0 var(--core);
+}
+
+.key .swatch.planet {
+  background: linear-gradient(120deg, var(--warm) 45%, #2b2f52 46%);
+}
+
+.key .swatch.ring {
+  background: none;
+  border: 1px solid var(--cool);
+}
+
+.key .swatch.shield {
+  background: none;
+  border: 1px dashed var(--warm);
+}
+
+.key .swatch.comet {
+  background: var(--comet);
+  box-shadow: 0 0 12px 0 var(--comet);
+}
+
+.key .swatch.forbid {
+  background: #1a0d0c;
+  border: 1px solid var(--forbid);
+}
+
+/* --- projected labels --------------------------------------------------- */
+
+.labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform, opacity;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.62rem 0.24rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: color-mix(in oklab, var(--void) 62%, transparent);
+  backdrop-filter: blur(3px);
+  color: var(--star-2);
+  font: inherit;
+  font-size: var(--step--1);
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.14s var(--ease),
+    border-color 0.14s var(--ease),
+    background 0.14s var(--ease);
+}
+
+.label::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 7px 0 currentColor;
+}
+
+.label:hover {
+  color: var(--star);
+  border-color: color-mix(in oklab, var(--warm) 45%, transparent);
+}
+
+.label[data-temp='core'] { color: var(--core); }
+.label[data-temp='warm'] { color: var(--warm); }
+.label[data-temp='solar'] { color: var(--solar); }
+.label[data-temp='temperate'] { color: var(--temperate); }
+.label[data-temp='cool'] { color: var(--cool); }
+.label[data-temp='ice'] { color: var(--ice); }
+
+.label[data-state='focus'] {
+  color: var(--star);
+  border-color: var(--warm);
+  background: color-mix(in oklab, var(--deeper) 88%, transparent);
+}
+
+/* The only DOM element permitted --comet: the body handling a live request. */
+.label[data-state='live'] {
+  color: var(--star);
+  border-color: var(--comet);
+  background: color-mix(in oklab, var(--deeper) 92%, transparent);
+  box-shadow: 0 0 24px -6px var(--comet);
+}
+
+.label[data-state='live']::before {
+  background: var(--comet);
+  box-shadow: 0 0 10px 1px var(--comet);
+}
+
+.label[data-kind='ring'] {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--cool) 35%, transparent);
+}
+
+.label[data-kind='forbidden'] {
+  color: var(--forbid);
+  border-color: color-mix(in oklab, var(--forbid) 50%, transparent);
+}
+
+/* --- hero --------------------------------------------------------------- */
+
+/* The system is a disc centred in the viewport, so hero text inevitably sits
+   over it. Rather than shoving the orrery off-centre and cropping it, lay a
+   one-sided scrim under the text: the drawing stays whole and the words stay
+   readable. It fades out with the hero. */
+.scrim {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(58rem, 62vw);
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--void) 92%, transparent) 0%,
+    color-mix(in oklab, var(--void) 78%, transparent) 38%,
+    transparent 100%
+  );
+}
+
+
+.hero {
+  grid-column: 2;
+  align-self: end;
+  justify-self: start;
+  padding: 0 var(--pad) clamp(1rem, 3vh, 2.5rem);
+  max-width: 33rem;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hero h1 {
+  font-size: var(--step-4);
+  margin: 0.5rem 0 0;
+}
+
+.hero h1 em {
+  color: var(--warm);
+}
+
+.hero .sub {
+  margin: 1rem 0 0;
+  color: var(--star-2);
+  font-size: var(--step-1);
+  max-width: 44ch;
+}
+
+.hero .keys {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.hero .figures {
+  margin-top: 1.8rem;
+  padding-top: 1.2rem;
+  border-top: var(--hair);
+}
+
+/* --- buttons ------------------------------------------------------------ */
+
+.btn {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: var(--step--1);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.62rem 1.1rem;
+  border-radius: 999px;
+  border: var(--hair);
+  background: color-mix(in oklab, var(--deep) 55%, transparent);
+  backdrop-filter: blur(4px);
+  color: var(--star-2);
+  cursor: pointer;
+  transition:
+    border-color 0.16s var(--ease),
+    color 0.16s var(--ease),
+    background 0.16s var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--warm) 55%, transparent);
+  color: var(--star);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.btn.primary {
+  border-color: color-mix(in oklab, var(--warm) 60%, transparent);
+  color: var(--core);
+  background: color-mix(in oklab, var(--warm) 12%, transparent);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--warm) 22%, transparent);
+  color: var(--star);
+}
+
+.btn.icon {
+  padding: 0.5rem 0.8rem;
+  letter-spacing: 0.06em;
+}
+
+/* --- inspector ---------------------------------------------------------- */
+
+.inspector {
+  grid-column: 3;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(
+    to left,
+    color-mix(in oklab, var(--deep) 92%, transparent),
+    color-mix(in oklab, var(--deep) 62%, transparent)
+  );
+  backdrop-filter: blur(10px);
+  border-left: var(--hair);
+  padding: var(--pad);
+  display: grid;
+  gap: 1.15rem;
+  align-content: start;
+}
+
+.insp-head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.insp-head .row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.insp-head h2 {
+  font-family: var(--f-display);
+  font-size: var(--step-3);
+  line-height: 1.05;
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+
+.insp-close {
+  margin-left: auto;
+}
+
+.kind-tag {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: var(--step--2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--star-4);
+  border: var(--hair);
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+}
+
+.provides {
+  color: var(--star);
+  font-size: var(--step-1);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.section > h3 {
+  margin: 0;
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-weight: 500;
+  font-size: var(--step--2);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--star-4);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, max-content) 1fr;
+  gap: 0.32rem 0.8rem;
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: var(--step--2);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--star-4);
+}
+
+.kv dd {
+  margin: 0;
+  color: var(--star-2);
+  overflow-wrap: anywhere;
+}
+
+/* The gotcha is the most valuable thing in the panel, so it gets the one piece
+   of emphasis available: a warm rule and full-brightness text. */
+.gotcha {
+  border-left: 2px solid var(--warm);
+  padding: 0.1rem 0 0.1rem 0.9rem;
+  color: var(--star);
+  font-size: var(--step--1);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.gotcha .legend {
+  display: block;
+  color: var(--warm);
+  margin-bottom: 0.25rem;
+}
+
+.snippet {
+  margin: 0;
+  border-radius: var(--r-md);
+  background: color-mix(in oklab, var(--void) 80%, transparent);
+  border: var(--hair);
+  overflow: hidden;
+}
+
+.snippet .path {
+  display: block;
+  padding: 0.45rem 0.75rem;
+  border-bottom: var(--hair);
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--star-4);
+}
+
+.snippet pre {
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: 0.6875rem;
+  line-height: 1.65;
+  color: var(--star-2);
+  tab-size: 2;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chip {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: var(--step--2);
+  letter-spacing: 0.06em;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  border: var(--hair);
+  color: var(--star-3);
+  background: none;
+}
+
+button.chip {
+  cursor: pointer;
+}
+
+button.chip:hover {
+  border-color: color-mix(in oklab, var(--warm) 50%, transparent);
+  color: var(--star);
+}
+
+.chip.adr {
+  border-color: color-mix(in oklab, var(--warm) 30%, transparent);
+  color: var(--warm);
+}
+
+.chip.inc {
+  border-color: color-mix(in oklab, var(--forbid) 34%, transparent);
+  color: color-mix(in oklab, var(--forbid) 78%, var(--star));
+}
+
+/* --- HUD ---------------------------------------------------------------- */
+
+.hud {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem var(--pad) 1rem;
+}
+
+.hud .counter {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: var(--step--1);
+  color: var(--comet);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.hud .note {
+  font-size: var(--step-0);
+  color: var(--star);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 92ch;
+}
+
+.hud .note .who {
+  color: var(--warm);
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: 0.82em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-right: 0.55rem;
+}
+
+.hud .controls {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.hud.idle .note {
+  color: var(--star-3);
+  font-size: var(--step--1);
+}
+
+/* --- figures ------------------------------------------------------------ */
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+}
+
+.stat {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 7rem;
+}
+
+.stat .v {
+  font-family: var(--f-display);
+  font-size: var(--step-3);
+  line-height: 1;
+  color: var(--star);
+}
+
+.stat .v small {
+  font-family: var(--f-body);
+  font-size: 0.34em;
+  color: var(--star-4);
+  margin-left: 0.35em;
+  letter-spacing: 0.02em;
+}
+
+.stat .bar {
+  height: 2px;
+  background: color-mix(in oklab, var(--temperate) 22%, transparent);
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  margin-top: 0.15rem;
+}
+
+.stat .bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--warm);
+  box-shadow: 0 0 8px 0 var(--warm);
+}
+
+.stat .bar.over i {
+  background: var(--forbid);
+  box-shadow: 0 0 8px 0 var(--forbid);
+}
+
+.state-msg {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: var(--step--2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--star-4);
+}
+
+.state-msg.err {
+  color: var(--forbid);
+}
+
+/* --- responsive --------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  .band {
+    grid-template-columns: max-content 1fr;
+    grid-template-rows: 1fr auto;
+  }
+  .inspector {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    border-left: 0;
+    border-top: var(--hair);
+    max-height: 44vh;
+    background: color-mix(in oklab, var(--deep) 88%, transparent);
+  }
+  .key {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .band {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+  .ladder {
+    grid-row: 1;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0.55rem var(--pad);
+    gap: 0.25rem;
+    align-self: stretch;
+    scrollbar-width: none;
+  }
+  .ladder::-webkit-scrollbar {
+    display: none;
+  }
+  .ladder-head {
+    display: none;
+  }
+  .rung {
+    grid-template-columns: auto auto;
+    padding: 0.3rem 0.6rem;
+    border: var(--hair);
+  }
+  .rung .orb {
+    display: none;
+  }
+  .rung .gist {
+    display: none !important;
+  }
+  .rung .name {
+    font-size: var(--step-0);
+  }
+  .hero {
+    grid-row: 2;
+    align-self: end;
+    max-width: none;
+  }
+  .hero .figures {
+    display: none;
+  }
+  .inspector {
+    grid-row: 3;
+    max-height: 50vh;
+  }
+  .hud {
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 0.8rem;
+  }
+  .hud .controls {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+  .label {
+    font-size: var(--step--2);
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* A laptop in landscape has very little vertical room once the serif headline
+   has had its say. Drop the least load-bearing block first. */
+@media (max-height: 700px) {
+  .hero .figures {
+    display: none;
+  }
+  .key {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+  }
+}
+
+@media (max-height: 640px) {
+  .key dd {
+    display: none;
+  }
+}
+
+/* --- traversal picker --------------------------------------------------- */
+
+.paths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.btn.path {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-family: var(--f-body);
+  font-size: var(--step--1);
+  padding: 0.45rem 0.85rem;
+}
+
+/* The incident replay is a different kind of path and should not look like the
+   three that describe normal operation. */
+.btn.path.incident {
+  border-color: color-mix(in oklab, var(--forbid) 40%, transparent);
+  color: color-mix(in oklab, var(--forbid) 75%, var(--star));
+}
+
+.btn.path.incident:hover:not(:disabled) {
+  border-color: var(--forbid);
+  color: var(--star);
+}
+
+.hud-hint {
+  white-space: nowrap;
+}
+
+/* While replaying a failure, the narration counter takes the incident colour
+   rather than the comet's — this is not a request being served. */
+.hud.incident .counter {
+  color: var(--forbid);
+}
+
+.hud.incident .note .who {
+  color: color-mix(in oklab, var(--forbid) 70%, var(--star));
+}
+
+/* --- stopped state ------------------------------------------------------ */
+
+.kind-tag.stopped {
+  border-color: color-mix(in oklab, var(--star-3) 40%, transparent);
+  color: var(--star-3);
+}
+
+.tag-stopped {
+  font-family: var(--f-data);
+  font-variation-settings: var(--narrow);
+  font-size: 0.5625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--star-4);
+  border: 1px solid color-mix(in oklab, var(--star-4) 55%, transparent);
+  border-radius: 999px;
+  padding: 0 0.3rem;
+  margin-left: 0.15rem;
+}
+
+/* A stopped body emits nothing, so its label should not glow either. */
+.label[data-status='stopped'] {
+  color: var(--star-3);
+}
+
+.label[data-status='stopped']::before {
+  background: none;
+  border: 1px solid var(--star-4);
+  box-shadow: none;
+}
+
+/* --- incident panel ----------------------------------------------------- */
+
+.desig.inc-id {
+  color: color-mix(in oklab, var(--forbid) 75%, var(--star));
+}
+
+.inspector .gotcha {
+  /* Shared by concepts ("the part that bites") and incidents ("the lesson"). */
+  margin-block: 0.15rem;
+}
+
+@media (max-width: 760px) {
+  .hud-hint {
+    display: none;
+  }
+  .btn.path {
+    font-size: var(--step--2);
+    padding: 0.4rem 0.7rem;
+  }
+}

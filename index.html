@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Neovara Atlas — a homelab Kubernetes platform, layer by layer</title>
+    <meta
+      name="description"
+      content="An interactive atlas of the neovara homelab Kubernetes platform: two Proxmox hosts, three k3s guests, and every layer a request crosses between a URL and a physical disk."
+    />
+    <meta name="theme-color" content="#0C1E19" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div class="noscript">
+        <h1>Neovara Atlas</h1>
+        <p>
+          This atlas renders the cluster as an interactive 3D lattice, which needs JavaScript. The
+          same material is written up in the repository: <code>GUIDE.md</code> for the build,
+          <code>docs/adr/</code> for the decisions, <code>docs/concepts/</code> for the mechanics.
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

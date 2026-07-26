@@ -1,0 +1,21 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    // three + fiber + drei dominate the bundle. Splitting them keeps the
+    // document shell and the overlay UI cacheable across scene changes.
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'three'
+          if (id.includes('@react-three')) return 'r3f'
+          return undefined
+        },
+      },
+    },
+    chunkSizeWarningLimit: 1200,
+  },
+  server: { port: 5173 },
+})
