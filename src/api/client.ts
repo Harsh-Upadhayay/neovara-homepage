@@ -7,7 +7,14 @@
  */
 
 import { ENDPOINTS } from './types'
-import type { AtlasApi, ClusterInfo, MetricInfo, NodeInfo, ServiceInfo } from './types'
+import type {
+  AtlasApi,
+  ClusterInfo,
+  InventoryInfo,
+  MetricInfo,
+  NodeInfo,
+  ServiceInfo,
+} from './types'
 import { mockTransport } from './transport/mock'
 import { httpTransport } from './transport/http'
 
@@ -19,11 +26,33 @@ const mode = import.meta.env.VITE_API_MODE ?? 'mock'
 
 export const transport: Transport = mode === 'http' ? httpTransport : mockTransport
 
+/**
+ * Several components want the same resource — the top bar and the scene both
+ * read metrics — and each mounting its own request would double the load on a
+ * control plane that cannot afford it. One in-flight promise is shared, and the
+ * result is held briefly so a remount does not refetch.
+ */
+const inflight = new Map<string, { at: number; promise: Promise<unknown> }>()
+const TTL_MS = 20_000
+
+const cachedGet = <T,>(path: string): Promise<T> => {
+  const hit = inflight.get(path)
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.promise as Promise<T>
+  const promise = transport.get<T>(path).catch((e: unknown) => {
+    // A failure must not be cached, or one blip poisons the next 20 seconds.
+    inflight.delete(path)
+    throw e
+  })
+  inflight.set(path, { at: Date.now(), promise })
+  return promise
+}
+
 export const api: AtlasApi = {
-  cluster: () => transport.get<ClusterInfo>(ENDPOINTS.cluster),
-  nodes: () => transport.get<NodeInfo[]>(ENDPOINTS.nodes),
-  services: () => transport.get<ServiceInfo[]>(ENDPOINTS.services),
-  metrics: () => transport.get<MetricInfo[]>(ENDPOINTS.metrics),
+  cluster: () => cachedGet<ClusterInfo>(ENDPOINTS.cluster),
+  nodes: () => cachedGet<NodeInfo[]>(ENDPOINTS.nodes),
+  services: () => cachedGet<ServiceInfo[]>(ENDPOINTS.services),
+  metrics: () => cachedGet<MetricInfo[]>(ENDPOINTS.metrics),
+  inventory: () => cachedGet<InventoryInfo>(ENDPOINTS.inventory),
 }
 
 export const apiMode = mode

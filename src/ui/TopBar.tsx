@@ -1,13 +1,53 @@
 /*
- * Identity, provenance, and the honesty badge.
+ * Identity, provenance, and what is running.
  *
- * The badge says where the numbers came from. Right now it reads SNAPSHOT
- * because the data is bundled at build time; when the read-only API lands in the
- * cluster it will read LIVE, and until then the page is not allowed to imply it.
+ * The badge says where the numbers came from. It reads SNAPSHOT while the data
+ * is bundled at build time and LIVE once the in-cluster API is answering, and
+ * the page is not allowed to imply the second while doing the first.
+ *
+ * The inventory strip is deliberately counts-only: totals disclose scale, which
+ * is the interesting part, without naming a single namespace or workload.
  */
 
 import { api, apiMode } from '../api/client'
 import { useResource } from '../api/useResource'
+
+function Inventory() {
+  const inv = useResource(() => api.inventory())
+
+  if (inv.status === 'loading') return <span className="state-msg">reading…</span>
+  if (inv.status === 'error') {
+    // A failed rollup costs one strip, never the page.
+    return (
+      <span className="state-msg err" role="status">
+        inventory unavailable
+      </span>
+    )
+  }
+
+  const { pods, namespaces, services, ingressRoutes, applications } = inv.data
+  const podsDegraded = pods.ready < pods.total
+
+  return (
+    <span className="inventory" aria-label="Cluster inventory">
+      <b className={podsDegraded ? 'warn' : undefined}>
+        {pods.ready}/{pods.total}
+      </b>{' '}
+      pods
+      <i />
+      <b>{namespaces}</b> namespaces
+      <i />
+      <b>{services}</b> services
+      <i />
+      <b>{ingressRoutes}</b> routes
+      <i />
+      <b className={applications.synced < applications.total ? 'warn' : undefined}>
+        {applications.synced}/{applications.total}
+      </b>{' '}
+      synced
+    </span>
+  )
+}
 
 export function TopBar() {
   const cluster = useResource(() => api.cluster())
@@ -18,20 +58,7 @@ export function TopBar() {
         Neovara <span>Atlas</span>
       </p>
 
-      {cluster.status === 'ready' && (
-        <>
-          <span className="stamp legend">
-            {cluster.data.distribution} · <b>{cluster.data.cni}</b>
-          </span>
-          <span className="stamp legend">
-            hypervisor <b>{cluster.data.hypervisor.members}</b> of{' '}
-            <b>{cluster.data.hypervisor.plannedMembers}</b>
-          </span>
-        </>
-      )}
-      {cluster.status === 'error' && (
-        <span className="state-msg err">cluster metadata unavailable</span>
-      )}
+      <Inventory />
 
       <span className="spacer" />
 
@@ -39,7 +66,7 @@ export function TopBar() {
           gets checked. */}
       <a
         className="stamp legend repo"
-        href="https://github.com/Harsh-Upadhayay/homelab-k8s"
+        href="https://github.com/Harsh-Upadhayay/neovara-homepage"
         target="_blank"
         rel="noreferrer"
       >

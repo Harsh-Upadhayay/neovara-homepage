@@ -10,6 +10,8 @@
  * columns, and with nothing selected the sheet explains the shell you are on.
  */
 
+import { api } from '../api/client'
+import { useResource } from '../api/useResource'
 import { componentById, designatorOf } from '../data/components'
 import { conceptById } from '../data/concepts'
 import { incidentById } from '../data/incidents'
@@ -57,6 +59,57 @@ function SeeAlso({ ids }: { ids?: string[] }) {
             <button className="chip" key={id} onClick={() => openConcept(id)}>
               {c.name}
             </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The exact numbers behind a star's gauge arcs. Arcs are readable at a glance
+ * and imprecise on purpose; this is where the values live.
+ */
+function HostVitals({ host }: { host: string }) {
+  const metrics = useResource(() => api.metrics())
+  if (metrics.status === 'loading') return <p className="state-msg">Reading vitals…</p>
+  if (metrics.status === 'error') {
+    return (
+      <p className="state-msg err" role="status">
+        Vitals unavailable — {metrics.error}
+      </p>
+    )
+  }
+
+  const rows = ['cpu', 'ram', 'disk']
+    .map((k) => metrics.data.find((m) => m.id === `${k}-used-${host}`))
+    .filter((m): m is NonNullable<typeof m> => Boolean(m))
+
+  if (rows.length === 0) {
+    // Prometheus is at replicas: 0. Say so rather than drawing empty bars.
+    return (
+      <div className="section">
+        <h3>Vitals</h3>
+        <p className="state-msg">Not being scraped — Prometheus is stopped.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="section">
+      <h3>Vitals</h3>
+      <div className="vitals">
+        {rows.map((m) => {
+          const pct = m.max ? (m.value / m.max) * 100 : 0
+          return (
+            <div className="vital" key={m.id}>
+              <span className="legend">{m.label}</span>
+              <span className="v">{m.value.toFixed(1)}%</span>
+              <span className={pct > 90 ? 'bar over' : 'bar'} aria-hidden="true">
+                <i style={{ width: `${Math.min(100, pct)}%` }} />
+              </span>
+              {m.note && <span className="vital-note">{m.note}</span>}
+            </div>
           )
         })}
       </div>
@@ -230,6 +283,7 @@ export function Detail() {
       </div>
 
       <div className="col">
+        {component.kind === 'star' && component.host && <HostVitals host={component.host} />}
         {c?.config && (
           <figure className="snippet">
             <figcaption className="path">{c.config.path}</figcaption>

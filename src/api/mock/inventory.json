@@ -1,0 +1,8 @@
+{
+  "namespaces": 14,
+  "pods": { "total": 61, "ready": 59, "pending": 1, "failed": 1 },
+  "services": 38,
+  "ingressRoutes": 11,
+  "persistentVolumeClaims": { "total": 12, "ready": 12 },
+  "applications": { "total": 17, "synced": 16, "healthy": 15 }
+}
