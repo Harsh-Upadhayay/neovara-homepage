@@ -69,6 +69,10 @@ The page never imports a fixture directly. `api/client.ts` exposes four read-onl
 | `mock` (default) | `api/transport/mock.ts` | Seeded snapshot in `api/mock/*.json` |
 | `http` | `api/transport/http.ts` | `VITE_API_BASE` |
 
+The full contract for the live service — resources, redaction, caching, error shapes and the
+Kubernetes permissions it needs — is specified in **[docs/api-spec.md](./docs/api-spec.md)**. It
+is written to be implementable without reading the front-end.
+
 The mock transport is deliberately async and can be told to be slow or to fail
 (`VITE_API_LATENCY`, `VITE_API_FAILURE_RATE`), so the loading and error states are built and
 exercised now rather than discovered the day a real API lands in the cluster. Pointing the page
