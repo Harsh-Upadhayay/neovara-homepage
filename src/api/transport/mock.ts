@@ -13,12 +13,14 @@ import cluster from '../mock/cluster.json'
 import nodes from '../mock/nodes.json'
 import services from '../mock/services.json'
 import metrics from '../mock/metrics.json'
+import inventory from '../mock/inventory.json'
 
 const TABLE: Record<EndpointPath, unknown> = {
   [ENDPOINTS.cluster]: cluster,
   [ENDPOINTS.nodes]: nodes,
   [ENDPOINTS.services]: services,
   [ENDPOINTS.metrics]: metrics,
+  [ENDPOINTS.inventory]: inventory,
 }
 
 const latency = Number(import.meta.env.VITE_API_LATENCY ?? 140)

@@ -46,6 +46,12 @@ export function MapKey() {
         <dd>A NetworkPolicy, wrapped around what it restricts.</dd>
 
         <dt>
+          <span className="swatch gauge" aria-hidden="true" />
+          Arcs on a star
+        </dt>
+        <dd>That host&rsquo;s CPU, RAM and disk, innermost out. Red past 90%.</dd>
+
+        <dt>
           <span className="swatch comet" aria-hidden="true" />
           Comet
         </dt>

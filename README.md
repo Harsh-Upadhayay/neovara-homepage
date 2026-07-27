@@ -59,6 +59,22 @@ nothing here is reachable only by looking at it. Shells are hash-routable (`#a01
 move between them, and `prefers-reduced-motion` stops the camera easing and the narration
 auto-advancing.
 
+## Live figures
+
+Host load is drawn on the hosts: three gauge arcs ring each star for CPU, RAM and disk,
+innermost out, with the 90° gap aimed at the other star so the two sets never tangle. Past 90%
+an arc turns oxide red — the same colour as the off-limits NVMe, used for the same reason. The
+Dell disk sits at 94%, which is the most important number about this cluster and should be
+visible without reading a word.
+
+Exact values live in the sheet when you select a host. A missing metric draws the empty track and
+no fill, because with Prometheus at `replicas: 0` "unknown" is the honest reading and a dial
+resting at zero because nothing is scraping is worse than no dial at all.
+
+The top bar carries the inventory rollup — pods, namespaces, services, routes, synced
+Applications. Counts only: totals disclose scale without naming a single workload, which is what
+lets the same strip serve the public page.
+
 ## Data
 
 The page never imports a fixture directly. `api/client.ts` exposes four read-only resources —
@@ -68,6 +84,10 @@ The page never imports a fixture directly. `api/client.ts` exposes four read-onl
 | --- | --- | --- |
 | `mock` (default) | `api/transport/mock.ts` | Seeded snapshot in `api/mock/*.json` |
 | `http` | `api/transport/http.ts` | `VITE_API_BASE` |
+
+The full contract for the live service — resources, redaction, caching, error shapes and the
+Kubernetes permissions it needs — is specified in **[docs/api-spec.md](./docs/api-spec.md)**. It
+is written to be implementable without reading the front-end.
 
 The mock transport is deliberately async and can be told to be slow or to fail
 (`VITE_API_LATENCY`, `VITE_API_FAILURE_RATE`), so the loading and error states are built and

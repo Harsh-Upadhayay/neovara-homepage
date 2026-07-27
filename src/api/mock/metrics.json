@@ -6,7 +6,8 @@
     "max": 30720,
     "unit": "MiB",
     "of": "pve-dell",
-    "note": "Never overcommitted. A host OOM kill against the server VM takes etcd, and etcd takes the cluster."
+    "note": "Never overcommitted. A host OOM kill against the server VM takes etcd, and etcd takes the cluster.",
+    "kind": "ratio"
   },
   {
     "id": "vcpu-dell",
@@ -15,7 +16,8 @@
     "max": 14,
     "unit": "threads",
     "of": "pve-dell",
-    "note": "Deliberately over 100%. vCPUs are schedulable threads, so mild CPU overcommit is safe in a way RAM overcommit is not."
+    "note": "Deliberately over 100%. vCPUs are schedulable threads, so mild CPU overcommit is safe in a way RAM overcommit is not.",
+    "kind": "ratio"
   },
   {
     "id": "pool-dell",
@@ -24,7 +26,8 @@
     "max": 816,
     "unit": "GiB",
     "of": "pve-dell",
-    "note": "Server 60 + worker-1 OS 60 + worker-1 data 650. All of it on one external USB SSD."
+    "note": "Server 60 + worker-1 OS 60 + worker-1 data 650. All of it on one external USB SSD.",
+    "kind": "ratio"
   },
   {
     "id": "asrock-data",
@@ -32,7 +35,8 @@
     "value": 1300,
     "unit": "GB",
     "of": "pve-asrock",
-    "note": "From longhorn-hdd, a separate physical disk — never the motherboard SSD holding Proxmox."
+    "note": "From longhorn-hdd, a separate physical disk \u2014 never the motherboard SSD holding Proxmox.",
+    "kind": "count"
   },
   {
     "id": "etcd-snapshots",
@@ -40,7 +44,8 @@
     "value": 24,
     "unit": "hourly",
     "of": "cluster",
-    "note": "Local only. Off-box shipping is deferred, but taking them from day one means restores are testable now."
+    "note": "Local only. Off-box shipping is deferred, but taking them from day one means restores are testable now.",
+    "kind": "count"
   },
   {
     "id": "argo-apps",
@@ -48,7 +53,8 @@
     "value": 17,
     "unit": "objects",
     "of": "cluster",
-    "note": "One root plus sixteen children. This is what the repository declares — for live sync health, ask the cluster."
+    "note": "One root plus sixteen children. This is what the repository declares \u2014 for live sync health, ask the cluster.",
+    "kind": "count"
   },
   {
     "id": "hypervisor-members",
@@ -57,7 +63,8 @@
     "max": 3,
     "unit": "nodes",
     "of": "cluster",
-    "note": "Two of a planned three. Quorum needs both until the third lands."
+    "note": "Two of a planned three. Quorum needs both until the third lands.",
+    "kind": "ratio"
   },
   {
     "id": "volume-copies",
@@ -65,6 +72,67 @@
     "value": 1,
     "unit": "replica",
     "of": "cluster",
-    "note": "One by default. Redundancy is an explicit per-volume promotion, not an inherited policy."
+    "note": "One by default. Redundancy is an explicit per-volume promotion, not an inherited policy.",
+    "kind": "count"
+  },
+  {
+    "id": "cpu-used-dell",
+    "label": "CPU",
+    "value": 41.2,
+    "max": 100,
+    "unit": "percent",
+    "of": "pve-dell",
+    "kind": "ratio",
+    "note": "Five-minute rate across 14 threads."
+  },
+  {
+    "id": "ram-used-dell",
+    "label": "RAM",
+    "value": 78.4,
+    "max": 100,
+    "unit": "percent",
+    "of": "pve-dell",
+    "kind": "ratio",
+    "note": "24 of 30 GiB is committed to guests, so this sits high by design."
+  },
+  {
+    "id": "disk-used-dell",
+    "label": "Disk",
+    "value": 94.3,
+    "max": 100,
+    "unit": "percent",
+    "of": "pve-dell",
+    "kind": "ratio",
+    "note": "The external USB SSD. 770 of 816 GiB provisioned \u2014 this is the constraint everything else lives under."
+  },
+  {
+    "id": "cpu-used-asrock",
+    "label": "CPU",
+    "value": 22.1,
+    "max": 100,
+    "unit": "percent",
+    "of": "pve-asrock",
+    "kind": "ratio",
+    "note": "Six vCPU on a mini-ITX board, mostly idle."
+  },
+  {
+    "id": "ram-used-asrock",
+    "label": "RAM",
+    "value": 49.6,
+    "max": 100,
+    "unit": "percent",
+    "of": "pve-asrock",
+    "kind": "ratio",
+    "note": "One 12 GiB guest."
+  },
+  {
+    "id": "disk-used-asrock",
+    "label": "Disk",
+    "value": 31.0,
+    "max": 100,
+    "unit": "percent",
+    "of": "pve-asrock",
+    "kind": "ratio",
+    "note": "The longhorn-hdd datastore. Plenty of room \u2014 this is where capacity went when it was added."
   }
 ]

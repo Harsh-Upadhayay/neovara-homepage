@@ -14,7 +14,7 @@ import { useAtlas } from '../store/atlas'
 
 const WHEEL_THRESHOLD = 110
 const WHEEL_COOLDOWN = 420
-const HOP_INTERVAL = 3800
+const HOP_INTERVAL = 5600
 
 const isShellId = (v: string): v is ShellId => SHELLS.some((s) => s.id === v)
 

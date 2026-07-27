@@ -79,11 +79,27 @@ export interface MetricInfo {
   note?: string
 }
 
+/** A rollup of what is running, for the top-bar strip. */
+export interface CountPair {
+  total: number
+  ready: number
+}
+
+export interface InventoryInfo {
+  namespaces: number
+  pods: CountPair & { pending: number; failed: number }
+  services: number
+  ingressRoutes: number
+  persistentVolumeClaims: CountPair
+  applications: { total: number; synced: number; healthy: number }
+}
+
 export interface AtlasApi {
   cluster(): Promise<ClusterInfo>
   nodes(): Promise<NodeInfo[]>
   services(): Promise<ServiceInfo[]>
   metrics(): Promise<MetricInfo[]>
+  inventory(): Promise<InventoryInfo>
 }
 
 /** Every resource the API exposes, as a path. Keep in sync with the transports. */
@@ -92,6 +108,7 @@ export const ENDPOINTS = {
   nodes: '/api/nodes',
   services: '/api/services',
   metrics: '/api/metrics',
+  inventory: '/api/inventory',
 } as const
 
 export type EndpointPath = (typeof ENDPOINTS)[keyof typeof ENDPOINTS]

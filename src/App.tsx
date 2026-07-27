@@ -4,7 +4,7 @@ import { A11yIndex } from './ui/A11yIndex'
 import { ShellLadder } from './ui/ShellLadder'
 import { Hero } from './ui/Hero'
 import { Hud } from './ui/Hud'
-import { Inspector } from './ui/Inspector'
+import { Sheet } from './ui/Sheet'
 import { LabelLayer } from './ui/LabelLayer'
 import { TopBar } from './ui/TopBar'
 import { useNavigation } from './ui/useNavigation'
@@ -32,12 +32,12 @@ export default function App() {
       <div className="shell">
         <TopBar />
 
-        <div className={phase === 'hero' ? 'band no-inspector' : 'band'}>
+        <div className="band">
           <ShellLadder />
           {phase === 'hero' ? <Hero /> : <div aria-hidden="true" />}
-          {phase === 'atlas' && <Inspector />}
         </div>
 
+        {phase === 'atlas' && <Sheet />}
         <Hud />
       </div>
 

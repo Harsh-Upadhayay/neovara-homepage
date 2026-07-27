@@ -20,6 +20,9 @@ import { Orbits, type RingState } from './Orbits'
 import { P } from './palette'
 import { Projector } from './Projector'
 import { Sky } from './Sky'
+import { Vitals } from './Vitals'
+import { api } from '../api/client'
+import { useResource } from '../api/useResource'
 
 /**
  * A cluster-scoped object is drawn as its whole orbit, so selecting one has to
@@ -37,6 +40,9 @@ const ringStatesFor = (focused: string | null, liveId: string | null, hovered: s
 }
 
 export function Scene() {
+  // Host load is drawn on the hosts, so the scene needs the figures. The client
+  // shares one in-flight request with the top bar rather than issuing a second.
+  const metrics = useResource(() => api.metrics())
   const phase = useAtlas((s) => s.phase)
   const activeShell = useAtlas((s) => s.activeShell)
   const hovered = useAtlas((s) => s.hovered)
@@ -68,6 +74,7 @@ export function Scene() {
       <StarLights />
 
       <Orbits activeShell={activeShell} ringStates={ringStates} />
+      <Vitals metrics={metrics.status === 'ready' ? metrics.data : null} />
       <Bodies
         activeShell={activeShell}
         hovered={hovered}

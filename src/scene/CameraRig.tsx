@@ -13,6 +13,7 @@
  */
 
 import { useRef } from 'react'
+import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { componentById, positionOf } from '../data/components'
 import { SHELLS, shellById, type ShellId } from '../data/system'
@@ -47,10 +48,12 @@ export function CameraRig({
   reducedMotion: boolean
 }) {
   const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
   const dist = useRef(fitDistance(SHELLS[0].radius, 1.7, 45))
   const tilt = useRef(TILT_HERO)
   const az = useRef(AZIMUTH)
   const target = useRef({ x: 0, z: 0 })
+  const sheet = useRef(0)
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05)
@@ -61,7 +64,10 @@ export function CameraRig({
     const shell = shellById(activeShell)
     // Inner shells are tiny; never zoom so far in that the system disappears.
     const framedRadius = hero ? SHELLS[0].radius : Math.max(shell.radius * 1.32, 26)
-    const targetDist = fitDistance(framedRadius, aspect, fov)
+    // The sheet eats vertical room, so back off enough that the disc still fits
+    // above it rather than being cropped by it.
+    sheet.current = lerp(sheet.current, viewState.sheet, reducedMotion ? 1 : Math.min(1, delta * 5))
+    const targetDist = fitDistance(framedRadius, aspect, fov) * (1 + sheet.current * 0.62)
     const targetTilt = hero ? TILT_HERO : TILT_SHELL
 
     // Pan only part of the way towards a focused body, so its neighbours — and
@@ -93,12 +99,31 @@ export function CameraRig({
     )
     camera.lookAt(target.current.x, 0, target.current.z)
 
+    // A lens shift, not a world-space nudge. Offsetting the projection keeps the
+    // system horizontally centred — which is the whole basis of "left sky is one
+    // host, right sky is the other" — while lifting it clear of the sheet.
+    if ('setViewOffset' in camera && 'clearViewOffset' in camera) {
+      const perspective = camera as THREE.PerspectiveCamera
+      if (sheet.current > 0.001) {
+        perspective.setViewOffset(
+          size.width,
+          size.height,
+          0,
+          (sheet.current * size.height) / 2,
+          size.width,
+          size.height,
+        )
+      } else if (perspective.view?.enabled) {
+        perspective.clearViewOffset()
+      }
+    }
+
     // --- labels --------------------------------------------------------
     // Text sliding across a moving 3D scene is unreadable, so labels fade out
     // while the camera travels and fade back in once it has settled.
     const moving = Math.abs(targetDist - prevDist) > 0.35
     const want = hero ? 0 : moving ? 0.15 : 1
-    viewState.labels = reducedMotion ? want : lerp(viewState.labels, want, Math.min(1, delta * 5))
+    viewState.labels = reducedMotion ? want : lerp(viewState.labels, want, Math.min(1, delta * 9))
   })
 
   return null

@@ -42,6 +42,7 @@ interface Candidate {
   w: number
   h: number
   behind: boolean
+  named: boolean
 }
 
 export function Projector() {
@@ -66,6 +67,9 @@ export function Projector() {
         w: anchor.el.offsetWidth,
         h: anchor.el.offsetHeight,
         behind: v.z > 1,
+        // Collapsed labels are a small transparent dot. They must never be
+        // culled, or the body they belong to becomes unreachable.
+        named: anchor.el.dataset.named === 'true',
       })
     })
 
@@ -81,14 +85,16 @@ export function Projector() {
         right: c.sx + c.w / 2,
         bottom: c.sy + c.h / 2,
       }
-      const hidden = c.behind || placed.some((p) => overlaps(p, box))
-      if (!hidden) placed.push(box)
+      const collides = c.named && placed.some((p) => overlaps(p, box))
+      const hidden = c.behind || collides
+      if (!hidden && c.named) placed.push(box)
 
       const visible = hidden ? 0 : fade
       c.el.style.transform = `translate3d(${c.sx.toFixed(1)}px, ${c.sy.toFixed(1)}px, 0) translate(-50%, -50%)`
       c.el.style.opacity = visible.toFixed(3)
-      // Never leave an invisible label clickable.
-      c.el.style.pointerEvents = visible > 0.55 ? 'auto' : 'none'
+      // A collapsed dot stays clickable even at low opacity — it is the only way
+      // to reach a body on a shell you are not currently reading.
+      c.el.style.pointerEvents = c.behind || fade < 0.2 ? 'none' : 'auto'
     }
   })
 
