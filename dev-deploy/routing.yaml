@@ -1,0 +1,26 @@
+# No metadata.namespace: applied directly into workbench with kubectl apply
+# -n workbench, per this devbox's dev-workload convention (not GitOps/Argo).
+#
+# secure-headers is NOT redeclared here -- it already exists in workbench
+# from kiroku's dev-deploy/routing.yaml (same content), so this route just
+# references it by name.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: neovara-homepage
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`neovara-homepage-dev.in.neovara.uk`)
+      kind: Rule
+      services:
+        - name: neovara-homepage
+          port: 7777
+      middlewares:
+        - name: secure-headers
+  # REQUIRED on websecure -- omitting this doesn't error, the router just
+  # silently registers as plain HTTP and never matches a TLS connection, so
+  # every request 404s while the pod sits healthy. Empty {} = Traefik's
+  # default TLS store/cert resolver, same as every other *.in.neovara.uk route.
+  tls: {}

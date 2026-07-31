@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: neovara-homepage
+  labels: 
+    workbench.neovara/project: neovara-homepage
+    workbench.neovara/lifecycle: on-demand
+spec:
+  selector:
+    matchLabels:
+      app: neovara-homepage
+  template:
+    metadata:
+      labels:
+        app: neovara-homepage
+    spec:
+      containers:
+      - name: neovara-homepage
+        image: registry.workbench.svc.cluster.local/neovara-homepage:dev 
+        imagePullPolicy: Always
+        env: 
+          - name: VITE_ALLOWED_HOSTS
+            value: neovara-homepage-dev.in.neovara.uk
+        resources: 
+          requests: 
+            cpu: 10m
+            memory: 64Mi
+        ports:
+        - containerPort: 5173
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5173
+          # 3s killed it mid-boot: Vite esbuild-prebundles three/@react-three
+          # on cold start, which takes far longer than 3s, so the probe was
+          # restarting the container before it ever bound the port.
+          initialDelaySeconds: 40
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5173
+          initialDelaySeconds: 15
+          periodSeconds: 5
+          failureThreshold: 6
+        volumeMounts: 
+          - name: workspace
+            subPath: neovara-homepage
+            mountPath: /app
+      volumes:
+        - name: workspace
+          persistentVolumeClaim: 
+            claimName: workspace
+        
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: neovara-homepage
+spec:
+  selector:
+    app: neovara-homepage
+  ports:
+  - port: 7777
+    targetPort: 5173
