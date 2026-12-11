@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.0",
@@ -28,6 +29,7 @@
     "@types/three": "0.185.1",
     "@vitejs/plugin-react": "6.0.4",
     "typescript": "7.0.2",
-    "vite": "8.1.5"
+    "vite": "8.1.5",
+    "vitest": "5.1.2"
   }
 }
