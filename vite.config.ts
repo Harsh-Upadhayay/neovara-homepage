@@ -23,9 +23,5 @@ export default defineConfig({
     // and probes reach the container over its pod IP, not loopback, so
     // without this the pod is "Running" but every connection is refused.
     host: true,
-    // Vite 5's DNS-rebinding guard 403s any Host header not in this list
-    // ("Blocked request. This host is not allowed") -- set by the Deployment
-    // to the *.in.neovara.uk dev hostname.
-    allowedHosts: process.env.VITE_ALLOWED_HOSTS?.split(',') ?? undefined,
   },
 })

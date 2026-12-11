@@ -1,7 +1,10 @@
 
 services:
   web: 
-    build: .
+    build: 
+      context: .
+      target: dev
+
     volumes:
       - .:/app
     ports: 
